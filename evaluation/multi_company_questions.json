@@ -1,0 +1,62 @@
+[
+  {
+    "question": "What were Apple's total net sales in Q1 FY2025?",
+    "relevant_sources": [{"ticker": "AAPL", "page": 1}],
+    "reference_answer": "Apple reported total net sales of $124.300 billion in Q1 FY2025."
+  },
+  {
+    "question": "How much cash did Apple generate from operating activities in Q1 FY2025?",
+    "relevant_sources": [{"ticker": "AAPL", "page": 3}],
+    "reference_answer": "Apple generated $29.935 billion from operating activities."
+  },
+  {
+    "question": "What was Alphabet's Q4 2024 revenue and year-over-year growth rate?",
+    "relevant_sources": [{"ticker": "GOOGL", "page": 1}],
+    "reference_answer": "Alphabet reported $96.469 billion of Q4 2024 revenue, up 12% year over year."
+  },
+  {
+    "question": "How much revenue did Google Cloud generate in Q4 2024?",
+    "relevant_sources": [{"ticker": "GOOGL", "page": 2}],
+    "reference_answer": "Google Cloud generated $11.955 billion of revenue in Q4 2024."
+  },
+  {
+    "question": "What were Alphabet's total assets at December 31, 2024?",
+    "relevant_sources": [{"ticker": "GOOGL", "page": 4}],
+    "reference_answer": "Alphabet reported total assets of $450.256 billion at December 31, 2024."
+  },
+  {
+    "question": "What were Amazon's net sales in Q4 2024?",
+    "relevant_sources": [{"ticker": "AMZN", "page": 1}],
+    "reference_answer": "Amazon reported Q4 2024 net sales of $187.8 billion."
+  },
+  {
+    "question": "How much operating cash flow did Amazon generate for the trailing twelve months ended December 31, 2024?",
+    "relevant_sources": [{"ticker": "AMZN", "page": 2}],
+    "reference_answer": "Amazon generated $115.9 billion of trailing-twelve-month operating cash flow."
+  },
+  {
+    "question": "How much revenue did AWS generate in Q4 2024?",
+    "relevant_sources": [{"ticker": "AMZN", "page": 1}],
+    "reference_answer": "AWS generated $28.8 billion of sales in Q4 2024."
+  },
+  {
+    "question": "What was Meta's Q4 2024 revenue and year-over-year growth rate?",
+    "relevant_sources": [{"ticker": "META", "page": 1}],
+    "reference_answer": "Meta reported $48.385 billion of Q4 2024 revenue, up 21% year over year."
+  },
+  {
+    "question": "What was Meta's Q4 2024 net income?",
+    "relevant_sources": [{"ticker": "META", "page": 1}],
+    "reference_answer": "Meta reported Q4 2024 net income of $20.838 billion."
+  },
+  {
+    "question": "What was Meta's family daily active people metric in December 2024?",
+    "relevant_sources": [{"ticker": "META", "page": 1}],
+    "reference_answer": "Meta reported 3.35 billion family daily active people in December 2024."
+  },
+  {
+    "question": "What capital expenditure range did Meta expect for full-year 2025?",
+    "relevant_sources": [{"ticker": "META", "page": 2}],
+    "reference_answer": "Meta expected 2025 capital expenditures of $60 billion to $65 billion."
+  }
+]

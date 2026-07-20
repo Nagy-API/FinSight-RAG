@@ -1,0 +1,42 @@
+[
+  {
+    "company": "Apple Inc.",
+    "ticker": "AAPL",
+    "fiscal_year": 2025,
+    "fiscal_quarter": "Q1",
+    "period_end_date": "2024-12-28",
+    "file_name": "apple_fy2025_q1.pdf",
+    "source_url": "https://www.apple.com/newsroom/pdfs/fy2025-q1/FY25_Q1_Consolidated_Financial_Statements.pdf",
+    "sha256": "B45C21D81378D635103AC213CDDF853599716B42B4DF4646B2F5C07E5079C748"
+  },
+  {
+    "company": "Alphabet Inc.",
+    "ticker": "GOOGL",
+    "fiscal_year": 2024,
+    "fiscal_quarter": "Q4",
+    "period_end_date": "2024-12-31",
+    "file_name": "alphabet_fy2024_q4.pdf",
+    "source_url": "https://s206.q4cdn.com/479360582/files/doc_financials/2024/q4/2024q4-alphabet-earnings-release.pdf",
+    "sha256": "F6779037AA896D961BD14FA415EFF46D56213407B9A6F78B4DDF86FAAB8697B8"
+  },
+  {
+    "company": "Amazon.com, Inc.",
+    "ticker": "AMZN",
+    "fiscal_year": 2024,
+    "fiscal_quarter": "Q4",
+    "period_end_date": "2024-12-31",
+    "file_name": "amazon_fy2024_q4.pdf",
+    "source_url": "https://s2.q4cdn.com/299287126/files/doc_financials/2024/q4/AMZN-Q4-2024-Earnings-Release.pdf",
+    "sha256": "0435F36D49CC40373C1EC7D6A8AA77ABF83F90F7774B477D69F28B3859E7FE72"
+  },
+  {
+    "company": "Meta Platforms, Inc.",
+    "ticker": "META",
+    "fiscal_year": 2024,
+    "fiscal_quarter": "Q4",
+    "period_end_date": "2024-12-31",
+    "file_name": "meta_fy2024_q4.pdf",
+    "source_url": "https://investor.atmeta.com/files/doc_financials/2024/q4/Meta-12-31-2024-Exhibit-99-1-FINAL.pdf",
+    "sha256": "6CCE34AA0FB397601128854D3E71A0A43E0737EAE552D2A65CC41DA500205365"
+  }
+]

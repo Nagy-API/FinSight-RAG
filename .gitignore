@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.cache/
+tmp/
+.streamlit/secrets.toml
+*.ipynb_checkpoints
+data/chroma_db/
+data/uploads/
+data/processed/*_chunks.json
+data/processed/corpus_chunks.json
+evaluation/results/*.json
