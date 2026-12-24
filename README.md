@@ -77,6 +77,17 @@ python -m streamlit run app/streamlit_app.py
 
 Choose `Hybrid · Dense + BM25`, ask a suggested question, and expand **Sources and evidence** under the response to inspect the cited pages. Additional PDFs can be uploaded from the **Settings** popover.
 
+## Deploy to Vercel
+
+`deploy/vercel` runs the same Streamlit app as a public, read-only site. It disables report uploads and re-ranking, ships the prebuilt vector index, and runs MiniLM through ONNX so PyTorch is not needed.
+
+```powershell
+python deploy/vercel/build.py
+vercel deploy --prod --cwd tmp/vercel/finsight-rag
+```
+
+The project needs two production environment variables in its Vercel settings: `VERCEL_SUPPORT_LARGE_FUNCTIONS` set to `1`, because the bundle is over 500 MB, and `GROQ_API_KEY`. Deploy again after changing them. Every visitor's question uses that key, so set a usage limit on it or turn on Vercel's deployment protection.
+
 ## Ingest from the CLI
 
 ```powershell
@@ -153,6 +164,7 @@ The tests cover chunk bounds, overlap, and parent metadata, report re-ingestion,
 
 ```text
 app/                    Streamlit UI and visual theme
+deploy/vercel/          Read-only Vercel deployment
 data/raw_reports/       Official source PDFs
 data/processed/         Parsed page documents and derived chunks
 data/sources.json       Source URLs and SHA-256 integrity hashes

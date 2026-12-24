@@ -54,6 +54,15 @@ class AppTests(unittest.TestCase):
         self.assert_answer_is_readable()
         self.assertIn(r"Sales \$124 and \$119", [caption.value for caption in self.app.caption])
 
+    def test_reports_can_be_uploaded_locally(self):
+        self.assertIn("Process report", [button.label for button in self.app.button])
+
+    def test_read_only_site_does_not_accept_uploads(self):
+        with patch.dict(os.environ, {"FINSIGHT_READ_ONLY": "1"}):
+            self.app.run()
+        self.assertEqual(len(self.app.exception), 0)
+        self.assertNotIn("Process report", [button.label for button in self.app.button])
+
     def test_answer_stays_the_same_in_the_chat_history(self):
         self.app.run()
         self.assert_answer_is_readable()

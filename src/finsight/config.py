@@ -32,11 +32,16 @@ class Settings:
     final_k: int = 5
     rrf_k: int = 60
     max_context_characters: int = 14_000
+    # A public deployment must not let visitors change the shared corpus.
+    read_only: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
         _load_dotenv()
+        chroma_dir = os.getenv("CHROMA_DIR")
         return cls(
+            chroma_dir=Path(chroma_dir) if chroma_dir else cls().chroma_dir,
+            read_only=os.getenv("FINSIGHT_READ_ONLY", "") == "1",
             embedding_model=os.getenv(
                 "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
             ),

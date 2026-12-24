@@ -4,7 +4,7 @@ import time
 
 from .config import Settings
 from .corpus import load_corpus
-from .embeddings import SentenceTransformerEmbeddings
+from .embeddings import load_embeddings
 from .generation import GroqGenerator, build_sources, join_sources
 from .query_language import to_search_query
 from .retrieval import (
@@ -29,7 +29,7 @@ class FinSightRAG:
         self.sparse = BM25Retriever(self.chunks)
         self.vector_store: ChromaVectorStore | None = None
         if enable_dense:
-            embeddings = SentenceTransformerEmbeddings(self.settings.embedding_model)
+            embeddings = load_embeddings(self.settings.embedding_model)
             self.vector_store = ChromaVectorStore(
                 str(self.settings.chroma_dir), self.settings.collection_name, embeddings
             )
