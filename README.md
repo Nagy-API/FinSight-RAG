@@ -122,7 +122,7 @@ finsight evaluate --dataset evaluation/arabic_questions.json --mode hybrid
 Run the full Ragas evaluation (calls Groq for both answers and judging). The evaluator
 scores the same page context the LLM received, respects `--mode`, and uses checkpointed
 answers, a disk cache, and rate-limit backoff. The judge defaults to
-`llama-3.1-8b-instant` and can be changed with `RAGAS_JUDGE_MODEL`:
+`openai/gpt-oss-20b` and can be changed with `RAGAS_JUDGE_MODEL`:
 
 ```powershell
 finsight evaluate --mode hybrid --ragas
@@ -149,7 +149,9 @@ the full pages the LLM reads, so it is not comparable with a new run. It used th
 Apple-focused corpus with `llama-3.1-8b-instant` for both generation and judging to stay
 within the evaluation budget; it is retained as a historical baseline and should be rerun
 after any material corpus or model change. The
-interactive UI was separately verified end-to-end with `llama-3.3-70b-versatile`. See
+interactive UI was separately verified end-to-end with `llama-3.3-70b-versatile`. Groq has
+since retired both models, so FinSight now uses `openai/gpt-oss-120b` to answer and
+`openai/gpt-oss-20b` to judge. See
 `evaluation/results/README.md` for scope and interpretation.
 
 ## Tests

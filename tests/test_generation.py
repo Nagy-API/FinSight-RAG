@@ -1,8 +1,9 @@
 import unittest
+from unittest.mock import patch
 
 from helpers import make_hit
 
-from finsight.generation import SYSTEM_PROMPT, build_context, build_sources
+from finsight.generation import SYSTEM_PROMPT, GroqGenerator, build_context, build_sources
 from finsight.schemas import DocumentChunk, RetrievalHit
 
 
@@ -51,6 +52,28 @@ class GenerationTests(unittest.TestCase):
         for number, source in enumerate(sources, 1):
             self.assertTrue(source.text.startswith(f"[S{number}] "))
             self.assertIn(f"page {source.hit.chunk.page_number}", source.text)
+
+
+class GroqRequestTests(unittest.TestCase):
+    def generate(self, model: str, reply: str = "answer") -> tuple[str, dict]:
+        with patch("groq.Groq") as client:
+            create = client.return_value.chat.completions.create
+            create.return_value.choices[0].message.content = reply
+            answer = GroqGenerator("test", model).generate("question", "context")
+        return answer, create.call_args.kwargs
+
+    def test_reasoning_model_keeps_room_for_the_answer(self):
+        _, request = self.generate("openai/gpt-oss-120b")
+        self.assertEqual(request["reasoning_effort"], "low")
+        self.assertGreaterEqual(request["max_tokens"], 2_000)
+
+    def test_citations_use_the_labels_shown_in_the_interface(self):
+        answer, _ = self.generate("openai/gpt-oss-120b", "Sales rose【S1】【S2】.")
+        self.assertEqual(answer, "Sales rose [S1] [S2].")
+
+    def test_other_models_do_not_get_the_reasoning_option(self):
+        _, request = self.generate("another/model")
+        self.assertNotIn("reasoning_effort", request)
 
 
 if __name__ == "__main__":

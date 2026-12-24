@@ -110,7 +110,7 @@ def evaluate_with_ragas(
     if not rag.settings.groq_api_key:
         raise ValueError("GROQ_API_KEY is required for Ragas LLM-as-judge evaluation.")
 
-    judge_model = os.getenv("RAGAS_JUDGE_MODEL", "llama-3.1-8b-instant")
+    judge_model = os.getenv("RAGAS_JUDGE_MODEL", "openai/gpt-oss-20b")
     evaluator_llm = llm_factory(
         judge_model,
         provider="openai",
@@ -123,7 +123,7 @@ def evaluate_with_ragas(
         ),
         cache=DiskCacheBackend(cache_dir=".cache/ragas"),
         temperature=0.0,
-        max_tokens=512,
+        max_tokens=2_048,
     )
     evaluator_embeddings = HuggingFaceEmbeddings(model=rag.settings.embedding_model)
     scorers = {

@@ -26,7 +26,7 @@ class Settings:
     chroma_dir: Path = field(default_factory=lambda: PROJECT_ROOT / "data" / "chroma_db")
     collection_name: str = "financial_reports_dense_baseline"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     dense_candidates: int = 12
     sparse_candidates: int = 12
     final_k: int = 5
@@ -45,7 +45,7 @@ class Settings:
             embedding_model=os.getenv(
                 "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
             ),
-            groq_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+            groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
         )
 
     @property

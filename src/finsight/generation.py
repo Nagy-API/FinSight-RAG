@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from .schemas import ContextSource, RetrievalHit
 
 
@@ -73,10 +75,14 @@ class GroqGenerator:
         self.model = model
 
     def generate(self, question: str, context: str) -> str:
+        # Reasoning tokens count toward max_tokens, so keep them short and leave room
+        # for the answer.
+        options = {"reasoning_effort": "low"} if "gpt-oss" in self.model else {}
         response = self.client.chat.completions.create(
             model=self.model,
             temperature=0.1,
-            max_tokens=900,
+            max_tokens=2_000,
+            **options,
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {
@@ -85,5 +91,7 @@ class GroqGenerator:
                 },
             ],
         )
-        return response.choices[0].message.content or ""
+        answer = response.choices[0].message.content or ""
+        # gpt-oss writes citations as 【S1】; the prompt and the interface use [S1].
+        return re.sub(r"\s*【(S\d+)】", r" [\1]", answer)
 
