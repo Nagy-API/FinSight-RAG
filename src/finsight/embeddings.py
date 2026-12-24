@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import os
 from collections.abc import Sequence
 
@@ -32,3 +33,29 @@ class SentenceTransformerEmbeddings:
 
     def embed_query(self, query: str) -> list[float]:
         return self._model.encode(query, normalize_embeddings=True).tolist()
+
+
+class OnnxMiniLMEmbeddings:
+    """The same MiniLM model through ONNX, for hosts where PyTorch is too large."""
+
+    def __init__(self, model_name: str) -> None:
+        from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
+
+        self.model_name = model_name
+        self._model = ONNXMiniLM_L6_V2(preferred_providers=["CPUExecutionProvider"])
+
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        return [vector.tolist() for vector in self._model(list(texts))]
+
+    def embed_query(self, query: str) -> list[float]:
+        return self.embed_documents([query])[0]
+
+
+def sentence_transformers_available() -> bool:
+    return importlib.util.find_spec("sentence_transformers") is not None
+
+
+def load_embeddings(model_name: str) -> SentenceTransformerEmbeddings | OnnxMiniLMEmbeddings:
+    if model_name.endswith("/all-MiniLM-L6-v2") and not sentence_transformers_available():
+        return OnnxMiniLMEmbeddings(model_name)
+    return SentenceTransformerEmbeddings(model_name)

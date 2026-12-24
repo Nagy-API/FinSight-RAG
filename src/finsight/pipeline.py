@@ -4,8 +4,9 @@ import time
 
 from .config import Settings
 from .corpus import load_corpus
-from .embeddings import SentenceTransformerEmbeddings
-from .generation import GroqGenerator, build_context
+from .embeddings import load_embeddings
+from .generation import GroqGenerator, build_sources, join_sources
+from .query_language import to_search_query
 from .retrieval import (
     BM25Retriever,
     CrossEncoderReranker,
@@ -28,7 +29,7 @@ class FinSightRAG:
         self.sparse = BM25Retriever(self.chunks)
         self.vector_store: ChromaVectorStore | None = None
         if enable_dense:
-            embeddings = SentenceTransformerEmbeddings(self.settings.embedding_model)
+            embeddings = load_embeddings(self.settings.embedding_model)
             self.vector_store = ChromaVectorStore(
                 str(self.settings.chroma_dir), self.settings.collection_name, embeddings
             )
@@ -49,6 +50,7 @@ class FinSightRAG:
     ) -> tuple[list[RetrievalHit], list[str]]:
         top_k = top_k or self.settings.final_k
         candidate_k = max(top_k * 4, self.settings.dense_candidates)
+        query = to_search_query(query)
         company_tickers = infer_company_tickers(query, self.chunks)
         if mode == "sparse":
             hits, variants = self.sparse.search(query, candidate_k), [query]
@@ -77,13 +79,15 @@ class FinSightRAG:
     ) -> RAGAnswer:
         started = time.perf_counter()
         hits, variants = self.retrieve(question, mode=mode, top_k=top_k, rerank=rerank)
-        context = build_context(hits, self.settings.max_context_characters)
+        sources = build_sources(hits, self.settings.max_context_characters)
+        context = join_sources(sources)
         generator = GroqGenerator(self.settings.groq_api_key or "", self.settings.groq_model)
         answer = generator.generate(question, context)
         return RAGAnswer(
             question=question,
             answer=answer,
             hits=hits,
+            sources=sources,
             query_variants=variants,
             model=self.settings.groq_model,
             diagnostics={

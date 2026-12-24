@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 import unicodedata
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,26 @@ def parse_pdf(pdf_path: Path, metadata: dict[str, Any]) -> dict[str, Any]:
     return {"report_metadata": {**metadata, "page_count": len(pages)}, "pages": pages}
 
 
+def iter_reports(processed_dir: Path) -> Iterator[tuple[Path, dict[str, Any]]]:
+    """Yield parsed reports, skipping derived *_chunks files."""
+    for path in sorted(processed_dir.glob("*.json")):
+        if path.stem.endswith("_chunks"):
+            continue
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(payload, dict) and payload.get("pages"):
+            yield path, payload
+
+
+def report_key(report: dict[str, Any]) -> tuple[str, int, str]:
+    """Identify a report by ticker, fiscal year, and quarter."""
+    metadata = {**report.get("report_metadata", {}), **report["pages"][0]}
+    return (
+        str(metadata.get("ticker", "UNKNOWN")).upper(),
+        int(metadata.get("fiscal_year", 0)),
+        str(metadata.get("fiscal_quarter", "NA")).upper(),
+    )
+
+
 def ingest_pdf(
     pdf_path: Path,
     output_dir: Path,
@@ -100,7 +121,12 @@ def ingest_pdf(
     }
     parsed = parse_pdf(pdf_path, metadata)
     stem = f"{metadata['ticker'].lower()}_fy{fiscal_year}_{metadata['fiscal_quarter'].lower()}"
-    output_path = output_dir / f"{stem}.json"
+    # Update the file that already holds this report, whatever its name, instead of
+    # leaving two competing copies in the corpus.
+    existing = [path for path, report in iter_reports(output_dir) if report_key(report) == report_key(parsed)]
+    output_path = max(
+        existing, key=lambda path: path.stat().st_mtime_ns, default=output_dir / f"{stem}.json"
+    )
     output_path.write_text(json.dumps(parsed, ensure_ascii=False, indent=2), encoding="utf-8")
     return output_path
 

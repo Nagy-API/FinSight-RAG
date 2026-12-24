@@ -14,9 +14,17 @@ class ChromaVectorStore:
             raise RuntimeError("chromadb is required for dense retrieval.") from exc
         self.embeddings = embeddings
         self.client = chromadb.PersistentClient(path=path)
+        metadata = {"hnsw:space": "cosine", "embedding_model": embeddings.model_name}
         self.collection = self.client.get_or_create_collection(
-            name=collection_name, metadata={"hnsw:space": "cosine"}
+            name=collection_name, metadata=metadata
         )
+        # Vectors from different models are not comparable and may differ in size, so
+        # an index built by another (or an unrecorded) model is rebuilt from the corpus.
+        if (self.collection.metadata or {}).get("embedding_model") != embeddings.model_name:
+            self.client.delete_collection(collection_name)
+            self.collection = self.client.create_collection(
+                name=collection_name, metadata=metadata
+            )
 
     def sync(self, chunks: list[DocumentChunk], batch_size: int = 64) -> int:
         snapshot = self.collection.get(include=["metadatas"])

@@ -13,6 +13,8 @@ if str(SRC_DIR) not in sys.path:
 
 from finsight.config import Settings  # noqa: E402
 from finsight.corpus import load_corpus  # noqa: E402
+from finsight.embeddings import sentence_transformers_available  # noqa: E402
+from finsight.formatting import escape_dollars  # noqa: E402
 from finsight.ingestion import ingest_pdf  # noqa: E402
 from finsight.pipeline import FinSightRAG  # noqa: E402
 
@@ -44,14 +46,6 @@ def load_corpus_stats() -> tuple[int, int, int]:
         len({chunk.parent_id for chunk in chunks}),
         len(chunks),
     )
-
-
-def unique_sources(hits):
-    seen = set()
-    for hit in hits:
-        if hit.chunk.parent_id not in seen:
-            seen.add(hit.chunk.parent_id)
-            yield hit
 
 
 load_css()
@@ -92,39 +86,40 @@ with actions_col:
         rerank = st.toggle(
             "Advanced re-ranking",
             value=False,
-            disabled=retrieval_mode != "hybrid",
+            disabled=retrieval_mode != "hybrid" or not sentence_transformers_available(),
             help="Potentially more accurate, but slower on the first request.",
         )
 
-        st.markdown("---")
-        st.markdown("##### Add a quarterly report")
-        uploaded = st.file_uploader("PDF report", type=["pdf"])
-        company = st.text_input("Company", placeholder="Apple Inc.")
-        ticker = st.text_input("Ticker", placeholder="AAPL", max_chars=10)
-        input_col_1, input_col_2 = st.columns(2)
-        fiscal_year = input_col_1.number_input("Fiscal year", 2000, 2100, 2025)
-        fiscal_quarter = input_col_2.selectbox("Quarter", ["Q1", "Q2", "Q3", "Q4"])
-        period_end = st.text_input("Period end", placeholder="2024-12-28")
-        if st.button("Process report", type="primary", use_container_width=True):
-            if uploaded is None or not company.strip() or not ticker.strip():
-                st.error("Choose a PDF and enter the company and ticker.")
-            else:
-                settings.raw_reports_dir.mkdir(parents=True, exist_ok=True)
-                destination = settings.raw_reports_dir / Path(uploaded.name).name
-                destination.write_bytes(uploaded.getbuffer())
-                with st.spinner("Extracting the report…"):
-                    ingest_pdf(
-                        destination,
-                        settings.processed_dir,
-                        company=company,
-                        ticker=ticker,
-                        fiscal_year=int(fiscal_year),
-                        fiscal_quarter=fiscal_quarter,
-                        period_end_date=period_end,
-                    )
-                load_rag.clear()
-                load_corpus_stats.clear()
-                st.success("Report added to the corpus.")
+        if not settings.read_only:
+            st.markdown("---")
+            st.markdown("##### Add a quarterly report")
+            uploaded = st.file_uploader("PDF report", type=["pdf"])
+            company = st.text_input("Company", placeholder="Apple Inc.")
+            ticker = st.text_input("Ticker", placeholder="AAPL", max_chars=10)
+            input_col_1, input_col_2 = st.columns(2)
+            fiscal_year = input_col_1.number_input("Fiscal year", 2000, 2100, 2025)
+            fiscal_quarter = input_col_2.selectbox("Quarter", ["Q1", "Q2", "Q3", "Q4"])
+            period_end = st.text_input("Period end", placeholder="2024-12-28")
+            if st.button("Process report", type="primary", use_container_width=True):
+                if uploaded is None or not company.strip() or not ticker.strip():
+                    st.error("Choose a PDF and enter the company and ticker.")
+                else:
+                    settings.raw_reports_dir.mkdir(parents=True, exist_ok=True)
+                    destination = settings.raw_reports_dir / Path(uploaded.name).name
+                    destination.write_bytes(uploaded.getbuffer())
+                    with st.spinner("Extracting the report…"):
+                        ingest_pdf(
+                            destination,
+                            settings.processed_dir,
+                            company=company,
+                            ticker=ticker,
+                            fiscal_year=int(fiscal_year),
+                            fiscal_quarter=fiscal_quarter,
+                            period_end_date=period_end,
+                        )
+                    load_rag.clear()
+                    load_corpus_stats.clear()
+                    st.success("Report added to the corpus.")
 
 key_ready = bool(settings.groq_api_key)
 status_class = "online" if key_ready else "offline"
@@ -185,8 +180,8 @@ st.markdown(
 
 examples = [
     "What were Apple's total net sales in Q1 FY2025?",
-    "How did net income change year over year?",
-    "How much cash came from operating activities?",
+    "How did Meta's net income change year over year?",
+    "ما هو التدفق النقدي التشغيلي لأمازون في آخر 12 شهر؟",
 ]
 example_cols = st.columns(3)
 for index, (column, example) in enumerate(zip(example_cols, examples)):
@@ -213,11 +208,11 @@ with chat_panel:
         )
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
-            st.markdown(message["content"])
+            st.markdown(escape_dollars(message["content"]))
             if message.get("sources"):
                 with st.expander(f"Sources and evidence · {len(message['sources'])}"):
                     for source in message["sources"]:
-                        st.markdown(source)
+                        st.markdown(escape_dollars(source))
 
 typed_question = st.chat_input("Ask a question about the financial report…")
 question = typed_question or st.session_state.pop("pending_question", None)
@@ -228,10 +223,10 @@ if question:
     st.session_state.messages.append({"role": "user", "content": question})
     with chat_panel:
         with st.chat_message("user"):
-            st.markdown(question)
+            st.markdown(escape_dollars(question))
         with st.chat_message("assistant"):
             if not settings.groq_api_key:
-                st.error("Add GROQ_API_KEY to the .env file and restart the app.")
+                st.error("Set GROQ_API_KEY in .env or in the hosting settings, then restart the app.")
             else:
                 with st.spinner("Searching the filing and checking the evidence…"):
                     try:
@@ -246,14 +241,13 @@ if question:
                         st.error(f"The request could not be completed: {exc}")
                     else:
                         st.markdown("#### Answer")
-                        st.markdown(result.answer)
+                        st.markdown(escape_dollars(result.answer))
                         source_lines = []
-                        source_hits = list(unique_sources(result.hits))
                         with st.expander(
-                            f"Sources and evidence · {len(source_hits)}", expanded=False
+                            f"Sources and evidence · {len(result.sources)}", expanded=False
                         ):
-                            for source_index, hit in enumerate(source_hits, 1):
-                                chunk = hit.chunk
+                            for source_index, source in enumerate(result.sources, 1):
+                                chunk = source.hit.chunk
                                 title = (
                                     f"**[S{source_index}] {chunk.company} · "
                                     f"{chunk.fiscal_quarter} FY{chunk.fiscal_year} · "
@@ -261,7 +255,8 @@ if question:
                                 )
                                 excerpt = chunk.text[:650].strip()
                                 st.markdown(title)
-                                st.caption(excerpt + ("…" if len(chunk.text) > 650 else ""))
+                                ellipsis = "…" if len(chunk.text) > 650 else ""
+                                st.caption(escape_dollars(excerpt + ellipsis))
                                 source_lines.append(f"{title}\n\n> {excerpt}")
                         st.caption(
                             f"{result.diagnostics['retrieval_mode'].title()} retrieval · "

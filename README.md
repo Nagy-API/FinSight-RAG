@@ -12,11 +12,12 @@ The recommended file to present, annotate, and submit is [`notebooks/04_finsight
 
 - PDF ingestion with ordered text blocks, detected-table extraction, Unicode cleanup, and page-level metadata.
 - Recursive, structure-aware child chunks (900 characters, 120-character overlap).
-- Hierarchical parent-child context: small child chunks are embedded; full source pages are supplied to the LLM.
+- Hierarchical parent-child context: small child chunks are embedded; full source pages are supplied to the LLM. A page that does not fit the context budget is replaced by its matching chunks instead of being cut mid-table.
 - Local `all-MiniLM-L6-v2` dense embeddings stored persistently in ChromaDB.
 - Baseline dense Top-K search plus an in-project BM25 implementation.
 - Hybrid retrieval using Reciprocal Rank Fusion (RRF) and lightweight financial query expansion.
 - Company-aware metadata filtering when a question explicitly names a company, ticker, or common product alias such as AWS.
+- Arabic questions: a local glossary turns company names, financial terms, and periods into an English search query, and the LLM still answers the original question in Arabic.
 - Optional `ms-marco-MiniLM-L-6-v2` cross-encoder re-ranking.
 - Strict, same-language generation through Groq with page-level `[S1]` citations and an explicit insufficient-evidence response.
 - Streamlit dashboard with question examples, retrieval controls, source inspection, chat history, and PDF upload.
@@ -32,7 +33,8 @@ flowchart LR
     D --> E[MiniLM embeddings]
     E --> F[(ChromaDB)]
     D --> G[BM25 index]
-    Q[User question] --> X[Financial query expansion]
+    Q[User question] --> T[Arabic glossary\nwhen the question is Arabic]
+    T --> X[Financial query expansion]
     X --> F
     X --> G
     F --> H[RRF fusion]
@@ -75,6 +77,17 @@ python -m streamlit run app/streamlit_app.py
 
 Choose `Hybrid · Dense + BM25`, ask a suggested question, and expand **Sources and evidence** under the response to inspect the cited pages. Additional PDFs can be uploaded from the **Settings** popover.
 
+## Deploy to Vercel
+
+`deploy/vercel` runs the same Streamlit app as a public, read-only site. It disables report uploads and re-ranking, ships the prebuilt vector index, and runs MiniLM through ONNX so PyTorch is not needed.
+
+```powershell
+python deploy/vercel/build.py
+vercel deploy --prod --cwd tmp/vercel/finsight-rag
+```
+
+The project needs two production environment variables in its Vercel settings: `VERCEL_SUPPORT_LARGE_FUNCTIONS` set to `1`, because the bundle is over 500 MB, and `GROQ_API_KEY`. Deploy again after changing them. Every visitor's question uses that key, so set a usage limit on it or turn on Vercel's deployment protection.
+
 ## Ingest from the CLI
 
 ```powershell
@@ -84,6 +97,7 @@ finsight ingest data/raw_reports/apple_fy2025_q1.pdf `
 ```
 
 The UI and CLI both parse into `data/processed`. Chroma is synchronized lazily the next time the application starts.
+Ingesting a report that is already in the corpus (same ticker, year, and quarter) updates its existing file, and changing `EMBEDDING_MODEL` rebuilds the vector index automatically.
 
 ## Ask from the CLI
 
@@ -95,17 +109,19 @@ Enable the optional re-ranker with `--rerank`.
 
 ## Evaluation
 
-The Apple-focused five-question gold set in `evaluation/questions.json` supports Ragas evaluation. The final multi-company retrieval set in `evaluation/multi_company_questions.json` contains 12 questions across Apple, Alphabet, Amazon, and Meta; its gold evidence uses **ticker + page number**, avoiding false matches from identical page numbers across filings.
+The Apple-focused five-question gold set in `evaluation/questions.json` supports Ragas evaluation. The final multi-company retrieval set in `evaluation/multi_company_questions.json` contains 12 questions across Apple, Alphabet, Amazon, and Meta; its gold evidence uses **ticker + page number**, avoiding false matches from identical page numbers across filings. `evaluation/arabic_questions.json` asks the same 12 questions in Arabic.
 
 Run retrieval-only evaluation without paid generation calls:
 
 ```powershell
 finsight evaluate --dataset evaluation/multi_company_questions.json --mode sparse
 finsight evaluate --dataset evaluation/multi_company_questions.json --mode hybrid
+finsight evaluate --dataset evaluation/arabic_questions.json --mode hybrid
 ```
 
 Run the full Ragas evaluation (calls Groq for both answers and judging). The evaluator
-uses checkpointed answers, a disk cache, and rate-limit backoff. The judge defaults to
+scores the same page context the LLM received, respects `--mode`, and uses checkpointed
+answers, a disk cache, and rate-limit backoff. The judge defaults to
 `llama-3.1-8b-instant` and can be changed with `RAGAS_JUDGE_MODEL`:
 
 ```powershell
@@ -118,17 +134,21 @@ Ragas reports `faithfulness`, `answer_relevancy`, `context_precision`, and `cont
 
 | Pipeline | Context recall@5 | Context precision@5 | MRR |
 |---|---:|---:|---:|
-| BM25 baseline | **0.92** | **0.48** | **0.77** |
-| Hybrid + RRF + company-aware filter | **1.00** | **0.50** | **0.92** |
+| BM25 baseline | **0.83** | **0.43** | **0.65** |
+| Hybrid + RRF + company-aware filter | **1.00** | **0.40** | **0.88** |
+| BM25 baseline, Arabic questions | **0.92** | **0.38** | **0.72** |
+| Hybrid + RRF + company-aware filter, Arabic questions | **1.00** | **0.43** | **0.85** |
 
 | Ragas pipeline | Faithfulness | Answer relevance | Context precision | Context recall |
 |---|---:|---:|---:|---:|
 | Apple-focused initial benchmark | **0.70** | **0.917** | **0.58** | **1.00** |
 
-The retrieval rows were measured on the expanded four-company corpus on July 19, 2026.
-The Ragas snapshot used the earlier Apple-focused corpus with `llama-3.1-8b-instant` for
-both generation and judging to stay within the evaluation budget; it is retained as a
-reproducible baseline and should be rerun after any material corpus or model change. The
+The retrieval rows were measured on the four-company corpus on December 24, 2026, after the
+chunk-overlap fix. The Ragas snapshot predates that fix and scored child chunks instead of
+the full pages the LLM reads, so it is not comparable with a new run. It used the earlier
+Apple-focused corpus with `llama-3.1-8b-instant` for both generation and judging to stay
+within the evaluation budget; it is retained as a historical baseline and should be rerun
+after any material corpus or model change. The
 interactive UI was separately verified end-to-end with `llama-3.3-70b-versatile`. See
 `evaluation/results/README.md` for scope and interpretation.
 
@@ -138,21 +158,22 @@ interactive UI was separately verified end-to-end with `llama-3.3-70b-versatile`
 pytest -q
 ```
 
-The unit tests cover chunk bounds and parent metadata, BM25 behavior, RRF agreement, financial query expansion, strict prompt policy, and hierarchical context deduplication.
+The tests cover chunk bounds, overlap, and parent metadata, report re-ingestion, vector-index rebuilds, BM25 behavior, RRF agreement, financial query expansion, Arabic queries, strict prompt policy, the context budget and its sources, evaluation caching, and the Streamlit answer view. None of them calls Groq.
 
 ## Repository layout
 
 ```text
 app/                    Streamlit UI and visual theme
+deploy/vercel/          Read-only Vercel deployment
 data/raw_reports/       Official source PDFs
 data/processed/         Parsed page documents and derived chunks
 data/sources.json       Source URLs and SHA-256 integrity hashes
-evaluation/             Apple and multi-company gold questions, plus metric snapshots
+evaluation/             Apple, multi-company, and Arabic gold questions, plus metric snapshots
 notebooks/              Original exploratory ingestion/chunking/vector notebooks
 src/finsight/           Production ingestion, retrieval, generation, and evaluation code
-tests/                  Fast unit tests
+tests/                  Fast unit and interface tests
 ```
 
 ## Known limitations and next data milestone
 
-The engineering pipeline now supports four companies, but it includes only one quarter per company. Cross-quarter trend analysis will remain out of scope until several quarters for Apple, Microsoft, Alphabet, Amazon, and Meta are added. Scanned PDFs also require an OCR fallback, which is not included yet.
+The engineering pipeline now supports four companies, but it includes only one quarter per company. Cross-quarter trend analysis will remain out of scope until several quarters for Apple, Microsoft, Alphabet, Amazon, and Meta are added. Scanned PDFs also require an OCR fallback, which is not included yet. Arabic search only understands terms listed in `src/finsight/query_language.py`; a company added to the corpus needs its Arabic name added there.

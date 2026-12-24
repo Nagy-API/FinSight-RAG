@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 from typing import Any
 
 from .schemas import DocumentChunk
@@ -30,16 +31,31 @@ def _recursive_segments(text: str, chunk_size: int, separators: tuple[str, ...])
         if len(candidate) <= chunk_size:
             buffer = candidate
             continue
-        if buffer:
-            segments.append(buffer.strip())
         if len(part) > chunk_size:
-            segments.extend(_recursive_segments(part, chunk_size, rest))
-            buffer = ""
-        else:
-            buffer = part
+            # Split the pending text together with the oversized part, and keep the
+            # last piece open, so headings and short rows never become tiny chunks.
+            *complete, buffer = _recursive_segments(candidate, chunk_size, rest) or [""]
+            segments.extend(complete)
+            continue
+        if buffer.strip():
+            segments.append(buffer.strip())
+        buffer = part
     if buffer.strip():
         segments.append(buffer.strip())
     return segments
+
+
+def _overlap_tail(text: str, size: int) -> str:
+    """Return the end of ``text`` without starting inside a word or a number."""
+    if size <= 0:
+        return ""
+    if len(text) <= size:
+        return text
+    tail = text[-size:]
+    if not text[-size - 1].isspace():
+        boundary = re.search(r"\s", tail)
+        tail = tail[boundary.end() :] if boundary else ""
+    return tail.strip()
 
 
 def recursive_split(text: str, chunk_size: int = 900, chunk_overlap: int = 120) -> list[str]:
@@ -48,23 +64,16 @@ def recursive_split(text: str, chunk_size: int = 900, chunk_overlap: int = 120) 
     if chunk_overlap < 0 or chunk_overlap >= chunk_size:
         raise ValueError("chunk_overlap must be non-negative and smaller than chunk_size")
 
-    base = _recursive_segments(text, chunk_size, SEPARATORS)
-    if not base or chunk_overlap == 0:
-        return base
+    if chunk_overlap == 0 or len(text.strip()) <= chunk_size:
+        return _recursive_segments(text, chunk_size, SEPARATORS)
 
-    chunks = [base[0]]
-    for segment in base[1:]:
-        previous_tail = chunks[-1][-chunk_overlap:].lstrip()
-        available = chunk_size - len(previous_tail) - 1
-        if available <= 0:
-            chunks.append(segment[:chunk_size])
-            continue
-        combined = f"{previous_tail} {segment[:available]}".strip()
-        chunks.append(combined)
-        remainder = segment[available:].strip()
-        if remainder:
-            chunks.extend(_recursive_segments(remainder, chunk_size, SEPARATORS))
-    return [chunk for chunk in chunks if chunk]
+    # Reserve room for the overlap up front so adding it never pushes text out.
+    segments = _recursive_segments(text, max(1, chunk_size - chunk_overlap - 1), SEPARATORS)
+    chunks = segments[:1]
+    for previous, segment in pairwise(segments):
+        tail = _overlap_tail(previous, min(chunk_overlap, chunk_size - len(segment) - 1))
+        chunks.append(f"{tail}\n{segment}" if tail else segment)
+    return chunks
 
 
 def chunk_report(
