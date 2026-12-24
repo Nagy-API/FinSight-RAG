@@ -1,0 +1,62 @@
+[
+  {
+    "question": "ما هو إجمالي صافي مبيعات أبل في الربع الأول من السنة المالية 2025؟",
+    "relevant_sources": [{"ticker": "AAPL", "page": 1}],
+    "reference_answer": "Apple reported total net sales of $124.300 billion in Q1 FY2025."
+  },
+  {
+    "question": "كم بلغ النقد الناتج عن الأنشطة التشغيلية لشركة آبل في الربع الأول 2025؟",
+    "relevant_sources": [{"ticker": "AAPL", "page": 3}],
+    "reference_answer": "Apple generated $29.935 billion from operating activities."
+  },
+  {
+    "question": "كم كانت إيرادات ألفابت في الربع الرابع 2024 وما معدل النمو السنوي؟",
+    "relevant_sources": [{"ticker": "GOOGL", "page": 1}],
+    "reference_answer": "Alphabet reported $96.469 billion of Q4 2024 revenue, up 12% year over year."
+  },
+  {
+    "question": "كام إيرادات جوجل كلاود في الربع الرابع 2024؟",
+    "relevant_sources": [{"ticker": "GOOGL", "page": 2}],
+    "reference_answer": "Google Cloud generated $11.955 billion of revenue in Q4 2024."
+  },
+  {
+    "question": "ما إجمالي أصول ألفابت في 31 ديسمبر 2024؟",
+    "relevant_sources": [{"ticker": "GOOGL", "page": 4}],
+    "reference_answer": "Alphabet reported total assets of $450.256 billion at December 31, 2024."
+  },
+  {
+    "question": "كم بلغت مبيعات أمازون في الربع الرابع ٢٠٢٤؟",
+    "relevant_sources": [{"ticker": "AMZN", "page": 1}],
+    "reference_answer": "Amazon reported Q4 2024 net sales of $187.8 billion."
+  },
+  {
+    "question": "ما هو التدفق النقدي التشغيلي لأمازون خلال آخر اثني عشر شهرًا حتى 31 ديسمبر 2024؟",
+    "relevant_sources": [{"ticker": "AMZN", "page": 2}],
+    "reference_answer": "Amazon generated $115.9 billion of trailing-twelve-month operating cash flow."
+  },
+  {
+    "question": "كم حققت AWS من إيرادات في الربع الرابع 2024؟",
+    "relevant_sources": [{"ticker": "AMZN", "page": 1}],
+    "reference_answer": "AWS generated $28.8 billion of sales in Q4 2024."
+  },
+  {
+    "question": "ما إيرادات ميتا في الربع الرابع 2024 ونسبة النمو مقارنة بالعام السابق؟",
+    "relevant_sources": [{"ticker": "META", "page": 1}],
+    "reference_answer": "Meta reported $48.385 billion of Q4 2024 revenue, up 21% year over year."
+  },
+  {
+    "question": "ميتا كسبت كام صافي ربح في الربع الرابع 2024؟",
+    "relevant_sources": [{"ticker": "META", "page": 1}],
+    "reference_answer": "Meta reported Q4 2024 net income of $20.838 billion."
+  },
+  {
+    "question": "كم عدد المستخدمين النشطين يوميًا في عائلة تطبيقات ميتا في ديسمبر 2024؟",
+    "relevant_sources": [{"ticker": "META", "page": 1}],
+    "reference_answer": "Meta reported 3.35 billion family daily active people in December 2024."
+  },
+  {
+    "question": "ما نطاق النفقات الرأسمالية التي تتوقعها ميتا لعام 2025؟",
+    "relevant_sources": [{"ticker": "META", "page": 2}],
+    "reference_answer": "Meta expected 2025 capital expenditures of $60 billion to $65 billion."
+  }
+]

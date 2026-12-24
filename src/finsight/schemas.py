@@ -38,10 +38,19 @@ class RetrievalHit:
 
 
 @dataclass(slots=True)
+class ContextSource:
+    """One labelled source, exactly as it was sent to the model."""
+
+    hit: RetrievalHit
+    text: str
+
+
+@dataclass(slots=True)
 class RAGAnswer:
     question: str
     answer: str
     hits: list[RetrievalHit]
+    sources: list[ContextSource]
     query_variants: list[str]
     model: str
     diagnostics: dict[str, Any] = field(default_factory=dict)

@@ -61,12 +61,16 @@ def main() -> None:
         result = rag.ask(args.question, mode=args.mode, top_k=args.top_k, rerank=args.rerank)
         print(result.answer)
         print("\nSources:")
-        for hit in result.hits:
-            print(f"- {hit.chunk.ticker} {hit.chunk.fiscal_quarter} FY{hit.chunk.fiscal_year}, page {hit.chunk.page_number}")
+        for number, source in enumerate(result.sources, 1):
+            chunk = source.hit.chunk
+            print(
+                f"- [S{number}] {chunk.ticker} {chunk.fiscal_quarter} FY{chunk.fiscal_year}, "
+                f"page {chunk.page_number}"
+            )
         return
 
     metrics = (
-        evaluate_with_ragas(rag, args.dataset)
+        evaluate_with_ragas(rag, args.dataset, mode=args.mode)
         if args.ragas
         else evaluate_retrieval(rag, args.dataset, mode=args.mode)
     )

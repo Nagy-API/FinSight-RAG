@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -7,6 +8,7 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
+from .generation import SYSTEM_PROMPT, build_sources
 from .pipeline import FinSightRAG
 
 
@@ -58,7 +60,34 @@ def evaluate_retrieval(
     }
 
 
-def evaluate_with_ragas(rag: FinSightRAG, dataset_path: Path) -> dict[str, Any]:
+def answer_for_evaluation(
+    rag: FinSightRAG, question: str, mode: str, cache: dict[str, Any]
+) -> tuple[str, list[str]]:
+    """Return an answer and the exact context behind it, reusing a cached answer.
+
+    The key covers everything that shapes the answer, so a new corpus, retrieval mode,
+    prompt, or model never reuses an answer that was written from other evidence.
+    """
+    hits, _ = rag.retrieve(question, mode=mode)
+    sources = build_sources(hits, rag.settings.max_context_characters)
+    contexts = [source.text for source in sources]
+    fingerprint = json.dumps([rag.settings.groq_model, SYSTEM_PROMPT, question, contexts])
+    key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
+    if key not in cache:
+        result = rag.ask(question, mode=mode)
+        cache[key] = {
+            "question": question,
+            "mode": mode,
+            "model": result.model,
+            "answer": result.answer,
+            "contexts": [source.text for source in result.sources],
+        }
+    return cache[key]["answer"], cache[key]["contexts"]
+
+
+def evaluate_with_ragas(
+    rag: FinSightRAG, dataset_path: Path, *, mode: str = "hybrid"
+) -> dict[str, Any]:
     """Run generation metrics with Ragas; kept optional because it makes paid LLM calls."""
     try:
         from openai import AsyncOpenAI
@@ -132,13 +161,9 @@ def evaluate_with_ragas(rag: FinSightRAG, dataset_path: Path) -> dict[str, Any]:
         raise RuntimeError("Ragas scorer exhausted its retry budget.")
 
     def answer_and_contexts(question: str) -> tuple[str, list[str]]:
-        cached = answer_cache.get(question)
-        if cached and cached.get("model") == rag.settings.groq_model:
-            return cached["answer"], cached["contexts"]
-
         for attempt in range(5):
             try:
-                result = rag.ask(question)
+                answer, contexts = answer_for_evaluation(rag, question, mode, answer_cache)
             except Exception as exc:
                 message = str(exc).lower()
                 if "429" not in message and "rate limit" not in message:
@@ -147,16 +172,10 @@ def evaluate_with_ragas(rag: FinSightRAG, dataset_path: Path) -> dict[str, Any]:
                     raise
                 time.sleep(max(90.0, throttle_seconds * (attempt + 1)))
             else:
-                retrieved_contexts = [hit.chunk.text for hit in result.hits]
-                answer_cache[question] = {
-                    "model": rag.settings.groq_model,
-                    "answer": result.answer,
-                    "contexts": retrieved_contexts,
-                }
                 answer_cache_path.write_text(
                     json.dumps(answer_cache, indent=2, ensure_ascii=False), encoding="utf-8"
                 )
-                return result.answer, retrieved_contexts
+                return answer, contexts
         raise RuntimeError("RAG answer generation exhausted its retry budget.")
 
     for example in examples:
@@ -192,4 +211,4 @@ def evaluate_with_ragas(rag: FinSightRAG, dataset_path: Path) -> dict[str, Any]:
     return {
         metric: mean(row[metric] for row in rows)
         for metric in ("faithfulness", "answer_relevancy", "context_precision", "context_recall")
-    } | {"examples": len(rows), "details": rows}
+    } | {"mode": mode, "examples": len(rows), "details": rows}
