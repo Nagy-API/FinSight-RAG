@@ -71,6 +71,22 @@ class GroqRequestTests(unittest.TestCase):
         answer, _ = self.generate("openai/gpt-oss-120b", "Sales rose【S1】【S2】.")
         self.assertEqual(answer, "Sales rose [S1] [S2].")
 
+    def test_uneven_citations_are_tidied(self):
+        for reply in ("Sales rose [ S1 ].", "Sales rose [\u200bS1].", "Sales rose【S1†L3-L5】."):
+            with self.subTest(reply):
+                self.assertEqual(self.generate("openai/gpt-oss-120b", reply)[0], "Sales rose [S1].")
+        answer, _ = self.generate("openai/gpt-oss-120b", "Sales rose [S1, S2].\n\nNew [S3]")
+        self.assertEqual(answer, "Sales rose [S1] [S2].\n\nNew [S3]")
+
+    def test_style_is_added_to_the_grounding_rules(self):
+        with patch("groq.Groq") as client:
+            create = client.return_value.chat.completions.create
+            create.return_value.choices[0].message.content = "answer"
+            GroqGenerator("test", "model", style="Be brief.").generate("question", "context")
+        system = create.call_args.kwargs["messages"][0]["content"]
+        self.assertTrue(system.startswith(SYSTEM_PROMPT))
+        self.assertTrue(system.endswith("Be brief."))
+
     def test_other_models_do_not_get_the_reasoning_option(self):
         _, request = self.generate("another/model")
         self.assertNotIn("reasoning_effort", request)

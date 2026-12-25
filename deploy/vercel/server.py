@@ -1,21 +1,28 @@
-"""ASGI entry point for the public, read-only FinSight site on Vercel."""
+"""ASGI entry point for the public FinSight site on Vercel."""
 
+import json
 import os
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
+from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
+
 ROOT = Path(__file__).resolve().parent
-WRITABLE = Path(tempfile.gettempdir()) / "finsight"  # Only the temp folder is writable.
-INDEX = WRITABLE / "chroma_db"
+INDEX = Path(tempfile.gettempdir()) / "finsight" / "chroma_db"  # Only the temp folder is writable.
 
 if not INDEX.exists():
     shutil.copytree(ROOT / "data" / "chroma_db", INDEX)
-os.environ["HOME"] = str(WRITABLE)  # Chroma downloads the ONNX model under the home folder.
 os.environ["CHROMA_DIR"] = str(INDEX)
-os.environ["FINSIGHT_READ_ONLY"] = "1"
 os.environ["ANONYMIZED_TELEMETRY"] = "False"
+ONNXMiniLM_L6_V2.DOWNLOAD_PATH = ROOT / "model"  # Filled by fetch_model.py during the build.
+sys.path.insert(0, str(ROOT / "src"))
 
-from streamlit.starlette import App
+from finsight.pipeline import FinSightRAG
+from finsight.web import create_app
 
-app = App(ROOT / "app" / "streamlit_app.py")
+app = create_app(
+    FinSightRAG,
+    json.loads((ROOT / "data" / "page_words.json").read_text(encoding="utf-8")),
+)

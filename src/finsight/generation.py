@@ -63,8 +63,17 @@ def build_context(hits: list[RetrievalHit], max_characters: int = 14_000) -> str
     return join_sources(build_sources(hits, max_characters))
 
 
+def tidy_citations(answer: str) -> str:
+    """Rewrite the citation styles of gpt-oss, such as 【S1】, [ S1, S2 ] or [س1], as [S1] [S2]."""
+    return re.sub(
+        r"[ \t\u00a0\u202f]*[\[【]\W{0,3}([Sس]\d+[^\]】\n]{0,40})[\]】]",
+        lambda match: "".join(f" [S{int(n)}]" for n in re.findall(r"[Sس](\d+)", match.group(1))),
+        answer,
+    )
+
+
 class GroqGenerator:
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(self, api_key: str, model: str, *, style: str = "") -> None:
         if not api_key:
             raise ValueError("GROQ_API_KEY is missing. Add it to .env before asking questions.")
         try:
@@ -73,6 +82,7 @@ class GroqGenerator:
             raise RuntimeError("The groq package is required for answer generation.") from exc
         self.client = Groq(api_key=api_key)
         self.model = model
+        self.system_prompt = f"{SYSTEM_PROMPT}\n{style}" if style else SYSTEM_PROMPT
 
     def generate(self, question: str, context: str) -> str:
         # Reasoning tokens count toward max_tokens, so keep them short and leave room
@@ -84,7 +94,7 @@ class GroqGenerator:
             max_tokens=2_000,
             **options,
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": self.system_prompt},
                 {
                     "role": "user",
                     "content": f"Retrieved report context:\n\n{context}\n\nQuestion: {question}",
@@ -92,6 +102,4 @@ class GroqGenerator:
             ],
         )
         answer = response.choices[0].message.content or ""
-        # gpt-oss writes citations as 【S1】; the prompt and the interface use [S1].
-        return re.sub(r"\s*【(S\d+)】", r" [\1]", answer)
-
+        return tidy_citations(answer)

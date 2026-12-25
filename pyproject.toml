@@ -14,7 +14,9 @@ dependencies = [
   "pymupdf>=1.24,<2",
   "python-dotenv>=1.0,<2",
   "sentence-transformers>=3.3,<6",
+  "starlette>=1.0,<2",
   "streamlit>=1.41,<2",
+  "uvicorn>=0.30,<1",
 ]
 
 [project.optional-dependencies]
@@ -22,7 +24,7 @@ evaluation = [
   "ragas>=0.4,<1",
   "langchain-community>=0.3.31,<0.4",
 ]
-dev = ["pytest>=8.3,<10", "ruff>=0.9,<1"]
+dev = ["httpx>=0.27,<1", "pillow>=10,<13", "pytest>=8.3,<10", "ruff>=0.9,<1"]
 
 [project.scripts]
 finsight = "finsight.cli:main"

@@ -1,0 +1,601 @@
+{
+ "examples": [
+  {
+   "q": "ما هو التدفق النقدي التشغيلي لأمازون في آخر 12 شهر؟",
+   "events": [
+    {
+     "type": "pages",
+     "tickers": [
+      "AMZN"
+     ],
+     "sources": [
+      {
+       "key": "AMZN-2",
+       "page": 2,
+       "ticker": "AMZN",
+       "url": "https://s2.q4cdn.com/299287126/files/doc_financials/2024/q4/AMZN-Q4-2024-Earnings-Release.pdf"
+      },
+      {
+       "key": "AMZN-5",
+       "page": 5,
+       "ticker": "AMZN",
+       "url": "https://s2.q4cdn.com/299287126/files/doc_financials/2024/q4/AMZN-Q4-2024-Earnings-Release.pdf"
+      },
+      {
+       "key": "AMZN-10",
+       "page": 10,
+       "ticker": "AMZN",
+       "url": "https://s2.q4cdn.com/299287126/files/doc_financials/2024/q4/AMZN-Q4-2024-Earnings-Release.pdf"
+      },
+      {
+       "key": "AMZN-8",
+       "page": 8,
+       "ticker": "AMZN",
+       "url": "https://s2.q4cdn.com/299287126/files/doc_financials/2024/q4/AMZN-Q4-2024-Earnings-Release.pdf"
+      }
+     ],
+     "order": {
+      "words": [
+       "AMZN-2",
+       "AMZN-10",
+       "AMZN-5",
+       "AMZN-8",
+       "AMZN-7",
+       "AMZN-6",
+       "AMZN-13",
+       "AMZN-4",
+       "AMZN-9",
+       "AMZN-3",
+       "AMZN-11",
+       "AMZN-1",
+       "AMZN-12"
+      ],
+      "meaning": [
+       "AMZN-2",
+       "AMZN-5",
+       "AMZN-10",
+       "AMZN-8",
+       "AMZN-6",
+       "AMZN-1",
+       "AMZN-7",
+       "AMZN-9",
+       "AMZN-3",
+       "AMZN-4",
+       "AMZN-11",
+       "AMZN-13",
+       "AMZN-12"
+      ],
+      "merged": [
+       "AMZN-2",
+       "AMZN-5",
+       "AMZN-10",
+       "AMZN-8",
+       "AMZN-6",
+       "AMZN-7",
+       "AMZN-9",
+       "AMZN-1",
+       "AMZN-4",
+       "AMZN-3",
+       "AMZN-13",
+       "AMZN-11",
+       "AMZN-12"
+      ]
+     }
+    },
+    {
+     "type": "answer",
+     "lang": "ar",
+     "blocks": [
+      [
+       "التدفق النقدي التشغيلي لأمازون في آخر 12 شهر هو ",
+       0,
+       " دولار (أي ",
+       1,
+       " دولار)"
+      ]
+     ],
+     "figures": [
+      {
+       "raw": "115,877 مليون",
+       "at": {
+        "source": 2,
+        "rect": [
+         494.1,
+         125.8,
+         516.8,
+         133.5
+        ],
+        "row": [
+         52.1,
+         125.4,
+         561.7,
+         133.5
+        ]
+       }
+      },
+      {
+       "raw": "115.9 مليار",
+       "at": {
+        "source": 0,
+        "rect": [
+         245.4,
+         40.8,
+         272.9,
+         51.8
+        ],
+        "row": [
+         67.5,
+         40.8,
+         555.1,
+         51.8
+        ]
+       }
+      }
+     ],
+     "cited": [
+      0,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "q": "How did Meta's net income change year over year?",
+   "events": [
+    {
+     "type": "pages",
+     "tickers": [
+      "META"
+     ],
+     "sources": [
+      {
+       "key": "META-1",
+       "page": 1,
+       "ticker": "META",
+       "url": "https://investor.atmeta.com/files/doc_financials/2024/q4/Meta-12-31-2024-Exhibit-99-1-FINAL.pdf"
+      },
+      {
+       "key": "META-5",
+       "page": 5,
+       "ticker": "META",
+       "url": "https://investor.atmeta.com/files/doc_financials/2024/q4/Meta-12-31-2024-Exhibit-99-1-FINAL.pdf"
+      },
+      {
+       "key": "META-10",
+       "page": 10,
+       "ticker": "META",
+       "url": "https://investor.atmeta.com/files/doc_financials/2024/q4/Meta-12-31-2024-Exhibit-99-1-FINAL.pdf"
+      },
+      {
+       "key": "META-7",
+       "page": 7,
+       "ticker": "META",
+       "url": "https://investor.atmeta.com/files/doc_financials/2024/q4/Meta-12-31-2024-Exhibit-99-1-FINAL.pdf"
+      }
+     ],
+     "order": {
+      "words": [
+       "META-10",
+       "META-1",
+       "META-2",
+       "META-4",
+       "META-3",
+       "META-5",
+       "META-7",
+       "META-8",
+       "META-6",
+       "META-9"
+      ],
+      "meaning": [
+       "META-5",
+       "META-1",
+       "META-7",
+       "META-8",
+       "META-9",
+       "META-10",
+       "META-4",
+       "META-2",
+       "META-3",
+       "META-6"
+      ],
+      "merged": [
+       "META-1",
+       "META-5",
+       "META-10",
+       "META-7",
+       "META-2",
+       "META-4",
+       "META-8",
+       "META-3",
+       "META-9",
+       "META-6"
+      ]
+     }
+    },
+    {
+     "type": "answer",
+     "lang": "en",
+     "blocks": [
+      [
+       "Full-year 2024 net income was ",
+       0,
+       ", up from ",
+       1,
+       " in 2023, a ",
+       2,
+       " increase year-over-year."
+      ],
+      [
+       "The fourth quarter 2024 net income was ",
+       3,
+       " versus ",
+       4,
+       " in the same quarter of 2023, a ",
+       5,
+       " increase year-over-year."
+      ]
+     ],
+     "figures": [
+      {
+       "raw": "$62,360 million",
+       "at": {
+        "source": 0,
+        "rect": [
+         392.8,
+         285.5,
+         420.3,
+         296.6
+        ],
+        "row": [
+         56.6,
+         285.5,
+         557.3,
+         296.6
+        ]
+       }
+      },
+      {
+       "raw": "$39,098 million",
+       "at": {
+        "source": 0,
+        "rect": [
+         460.3,
+         285.5,
+         487.8,
+         296.6
+        ],
+        "row": [
+         56.6,
+         285.5,
+         557.3,
+         296.6
+        ]
+       }
+      },
+      {
+       "raw": "59%",
+       "at": {
+        "source": 0,
+        "rect": [
+         535.6,
+         285.5,
+         545.6,
+         296.6
+        ],
+        "row": [
+         56.6,
+         285.5,
+         557.3,
+         296.6
+        ]
+       }
+      },
+      {
+       "raw": "$20,838 million",
+       "at": {
+        "source": 0,
+        "rect": [
+         200.1,
+         285.5,
+         227.6,
+         296.6
+        ],
+        "row": [
+         56.6,
+         285.5,
+         557.3,
+         296.6
+        ]
+       }
+      },
+      {
+       "raw": "$14,017 million",
+       "at": {
+        "source": 0,
+        "rect": [
+         267.6,
+         285.5,
+         295.1,
+         296.6
+        ],
+        "row": [
+         56.6,
+         285.5,
+         557.3,
+         296.6
+        ]
+       }
+      },
+      {
+       "raw": "49%",
+       "at": {
+        "source": 0,
+        "rect": [
+         343.6,
+         285.5,
+         353.6,
+         296.6
+        ],
+        "row": [
+         56.6,
+         285.5,
+         557.3,
+         296.6
+        ]
+       }
+      }
+     ],
+     "cited": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "q": "Who earned more in the December 2024 quarter, Apple or Meta?",
+   "events": [
+    {
+     "type": "pages",
+     "tickers": [
+      "AAPL",
+      "META"
+     ],
+     "sources": [
+      {
+       "key": "META-1",
+       "page": 1,
+       "ticker": "META",
+       "url": "https://investor.atmeta.com/files/doc_financials/2024/q4/Meta-12-31-2024-Exhibit-99-1-FINAL.pdf"
+      },
+      {
+       "key": "AAPL-3",
+       "page": 3,
+       "ticker": "AAPL",
+       "url": "https://www.apple.com/newsroom/pdfs/fy2025-q1/FY25_Q1_Consolidated_Financial_Statements.pdf"
+      },
+      {
+       "key": "AAPL-2",
+       "page": 2,
+       "ticker": "AAPL",
+       "url": "https://www.apple.com/newsroom/pdfs/fy2025-q1/FY25_Q1_Consolidated_Financial_Statements.pdf"
+      },
+      {
+       "key": "META-5",
+       "page": 5,
+       "ticker": "META",
+       "url": "https://investor.atmeta.com/files/doc_financials/2024/q4/Meta-12-31-2024-Exhibit-99-1-FINAL.pdf"
+      },
+      {
+       "key": "META-9",
+       "page": 9,
+       "ticker": "META",
+       "url": "https://investor.atmeta.com/files/doc_financials/2024/q4/Meta-12-31-2024-Exhibit-99-1-FINAL.pdf"
+      }
+     ],
+     "order": {
+      "words": [
+       "META-1",
+       "AAPL-3",
+       "META-4",
+       "AAPL-2",
+       "META-5",
+       "META-3",
+       "AAPL-1",
+       "META-2",
+       "META-8",
+       "META-7",
+       "META-6",
+       "META-9",
+       "META-10"
+      ],
+      "meaning": [
+       "META-1",
+       "AAPL-3",
+       "META-5",
+       "META-9",
+       "AAPL-2",
+       "META-2",
+       "META-8",
+       "AAPL-1",
+       "META-10",
+       "META-6",
+       "META-7",
+       "META-3",
+       "META-4"
+      ],
+      "merged": [
+       "META-1",
+       "AAPL-3",
+       "AAPL-2",
+       "META-5",
+       "META-9",
+       "META-2",
+       "AAPL-1",
+       "META-4",
+       "META-8",
+       "META-3",
+       "META-6",
+       "META-7",
+       "META-10"
+      ]
+     }
+    },
+    {
+     "type": "answer",
+     "lang": "en",
+     "blocks": [
+      [
+       "Apple earned more in the December 2024 quarter, reporting net income of ",
+       0,
+       ", versus Meta’s ",
+       1,
+       " for the same period."
+      ]
+     ],
+     "figures": [
+      {
+       "raw": "$36,330 million",
+       "at": {
+        "source": 1,
+        "rect": [
+         457.9,
+         177.8,
+         488.0,
+         188.7
+        ],
+        "row": [
+         70.1,
+         177.8,
+         560.1,
+         188.7
+        ]
+       }
+      },
+      {
+       "raw": "$20,838 million",
+       "at": {
+        "source": 0,
+        "rect": [
+         200.1,
+         285.5,
+         227.6,
+         296.6
+        ],
+        "row": [
+         56.6,
+         285.5,
+         557.3,
+         296.6
+        ]
+       }
+      }
+     ],
+     "cited": [
+      1,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "q": "What was Apple's revenue in 2015?",
+   "events": [
+    {
+     "type": "pages",
+     "tickers": [
+      "AAPL"
+     ],
+     "sources": [
+      {
+       "key": "AAPL-3",
+       "page": 3,
+       "ticker": "AAPL",
+       "url": "https://www.apple.com/newsroom/pdfs/fy2025-q1/FY25_Q1_Consolidated_Financial_Statements.pdf"
+      },
+      {
+       "key": "AAPL-2",
+       "page": 2,
+       "ticker": "AAPL",
+       "url": "https://www.apple.com/newsroom/pdfs/fy2025-q1/FY25_Q1_Consolidated_Financial_Statements.pdf"
+      },
+      {
+       "key": "AAPL-1",
+       "page": 1,
+       "ticker": "AAPL",
+       "url": "https://www.apple.com/newsroom/pdfs/fy2025-q1/FY25_Q1_Consolidated_Financial_Statements.pdf"
+      }
+     ],
+     "order": {
+      "words": [
+       "AAPL-1",
+       "AAPL-3",
+       "AAPL-2"
+      ],
+      "meaning": [
+       "AAPL-3",
+       "AAPL-1",
+       "AAPL-2"
+      ],
+      "merged": [
+       "AAPL-3",
+       "AAPL-2",
+       "AAPL-1"
+      ]
+     }
+    },
+    {
+     "type": "answer",
+     "lang": "en",
+     "blocks": [
+      [
+       "The supplied reports do not contain enough information to answer this question."
+      ]
+     ],
+     "figures": [],
+     "cited": []
+    }
+   ]
+  }
+ ],
+ "atlas": {
+  "keys": [
+   "AAPL-1",
+   "AAPL-2",
+   "AAPL-3",
+   "AMZN-1",
+   "AMZN-2",
+   "AMZN-3",
+   "AMZN-4",
+   "AMZN-5",
+   "AMZN-6",
+   "AMZN-7",
+   "AMZN-8",
+   "AMZN-9",
+   "AMZN-10",
+   "AMZN-11",
+   "AMZN-12",
+   "AMZN-13",
+   "GOOGL-1",
+   "GOOGL-2",
+   "GOOGL-3",
+   "GOOGL-4",
+   "GOOGL-5",
+   "GOOGL-6",
+   "GOOGL-7",
+   "GOOGL-8",
+   "GOOGL-9",
+   "GOOGL-10",
+   "META-1",
+   "META-2",
+   "META-3",
+   "META-4",
+   "META-5",
+   "META-6",
+   "META-7",
+   "META-8",
+   "META-9",
+   "META-10"
+  ],
+  "columns": 9
+ }
+}
