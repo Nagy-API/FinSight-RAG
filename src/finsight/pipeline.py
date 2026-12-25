@@ -35,6 +35,10 @@ class FinSightRAG:
             )
             self.vector_store.sync(self.chunks)
 
+    def warm_up(self) -> None:
+        """Load the embedding model now instead of during the first question."""
+        self._dense_search("warm up", 1)
+
     def _dense_search(self, query: str, k: int) -> list[RetrievalHit]:
         if self.vector_store is None:
             return []

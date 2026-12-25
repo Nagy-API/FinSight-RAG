@@ -1,0 +1,66 @@
+:root{color-scheme:dark;--deep:#1c0833;--text:#fff0f3;--soft:#dcb9e2;--lamp:#f3ff6b;--pink:#ff6a97;--ink:#25093f;--paper:#fff9ec;--gut:clamp(20px,4.5vw,72px);--head:Rakkas,Alexandria,serif}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--deep)}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;color:var(--text);font:16.5px/1.65 Alexandria,"Segoe UI",sans-serif;overflow-x:clip}
+h1,p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sea{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.grab{cursor:grab}.held,.held *{cursor:grabbing!important;user-select:none}
+
+header{padding:16px var(--gut);display:flex;justify-content:space-between;align-items:center}
+.brand{font:44px/1 var(--head);color:var(--lamp);text-decoration:none}
+nav{display:flex;gap:clamp(16px,2vw,28px);font-size:15px}
+nav a,nav button{min-height:44px;padding:0;display:flex;align-items:center}
+nav a:hover,nav button:hover,footer a:hover{color:var(--lamp)}
+
+main{flex:1;padding:8px var(--gut) 20px;width:calc(min(47%,640px) + var(--gut));display:flex;flex-direction:column;justify-content:center;align-items:stretch}
+h1{font:400 clamp(68px,8vw,132px)/.86 var(--head);text-wrap:balance;overflow-wrap:anywhere}
+[lang=ar] h1{line-height:1.02}
+.found h1{color:var(--lamp);font-size:clamp(56px,5.5vw,92px)}
+h1.pop{animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.88)}}
+#status{margin-top:30px;max-width:46ch;font-size:clamp(17px,1.3vw,19px);color:var(--soft)}
+.busy #status,.found #status,.lost #status{margin-top:22px;color:var(--text);font-weight:600}
+
+#answer{outline:0;font-size:clamp(17px,1.3vw,19px);line-height:1.8}
+#answer:not(:empty){margin-top:14px}
+#answer>div>p+p{margin-top:10px}
+.fig{display:inline-block;min-height:32px;padding:0 10px;border-radius:9px;line-height:28px;font-weight:650;white-space:nowrap;border:2px dashed #8d62a8;color:transparent;transition:background .2s,color .2s}
+.fig.full{background:var(--paper);border:2px solid var(--paper);color:var(--ink)}
+.fig.full:hover,.fig[aria-pressed=true].full{background:var(--lamp);border-color:var(--lamp)}
+.fig.loose{color:inherit;border-color:var(--pink)}
+.pages{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pages button{min-height:44px;padding:6px 14px;border-radius:9px;background:var(--paper);color:var(--ink);font-size:15px;font-weight:600}
+.pages button:hover{background:var(--lamp)}
+.proof{margin-top:10px;font-size:15px;color:var(--soft)}
+.proof a{display:inline-block;padding-block:8px;margin-inline-end:18px}
+
+form{margin-top:24px;display:flex;background:var(--paper);border-radius:16px;padding:7px;color:var(--ink)}
+form:focus-within{outline:3px solid var(--lamp);outline-offset:3px}
+input{flex:1;min-height:52px;border:0;outline:0;background:none;padding-inline:15px 8px;text-overflow:ellipsis}
+input::placeholder{color:#6f5580;opacity:1}
+form button{padding-inline:26px;border-radius:11px;background:var(--pink);color:#33041a;font-weight:700}
+form button:hover{background:#ff8fb1}
+#examples{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+#examples button{min-height:44px;padding:8px 18px;border-radius:99px;border:1.5px solid #8d62a8;background:#2f1150;font-size:14.5px;text-align:start}
+#examples button:hover{border-color:var(--lamp);color:var(--lamp)}
+footer{padding:10px var(--gut) 18px;font-size:14px;color:var(--soft)}
+footer a{display:inline-block;padding-block:6px;margin-inline-start:18px}
+
+@media(min-width:820px) and (max-height:960px){.found #examples button{min-height:40px;padding-block:5px}.found #answer{line-height:1.65}}
+@media(max-width:819px){
+ header{padding-block:10px}.brand{font-size:38px}
+ main{width:100%;padding:4px 20px 20px;justify-content:flex-start}
+ h1{font-size:clamp(58px,17.5vw,84px)}
+ .found h1{font-size:clamp(46px,14vw,72px)}
+ #status{margin-top:12px;font-size:16.5px}
+ form{margin-top:18px}form button{padding-inline:20px}
+ body:not(.asked) #examples{margin-top:min(40svh,330px)}
+ .asked main{padding-top:calc(48svh - 50px)}
+ footer a:first-of-type{margin-inline-start:0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}

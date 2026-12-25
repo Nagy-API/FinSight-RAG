@@ -1,6 +1,16 @@
 # FinSight RAG
 
-FinSight is a production-oriented Retrieval-Augmented Generation system for quarterly financial reports. It parses filings, preserves report and page structure, retrieves evidence with dense and lexical search, and asks a Groq-hosted LLM to answer strictly from cited report pages. The included corpus contains four official reports: Apple Q1 FY2025 plus Alphabet, Amazon, and Meta Q4 2024. Source URLs and SHA-256 hashes are recorded in `data/sources.json`.
+**Live app: <https://finsight-rag-phi.vercel.app>**
+
+Meet Fin, an anglerfish that lives under 36 pages of company reports. Ask for a number in English or Arabic. Fin sorts the pages, reads the best ones by the light of the lamp, and pulls out the exact line your answer was printed on. In Arabic the name is also the word for "where" (فين).
+
+![Fin pulling the net income line out of a Meta report](screenshots/01_pulls_the_line.jpg)
+
+If the reports don't have the answer, the lamp goes out and Fin says so. A number that is not printed on a cited page gets a dashed outline, because the model calculated or rounded it.
+
+![Fin with the lamp off, because the reports do not cover 2015](screenshots/02_not_in_the_reports.jpg)
+
+Behind Fin is a Retrieval-Augmented Generation system for quarterly financial reports. It parses filings, preserves report and page structure, retrieves evidence with dense and lexical search, and asks a Groq-hosted LLM to answer strictly from cited report pages. The included corpus contains four official reports: Apple Q1 FY2025 plus Alphabet, Amazon, and Meta Q4 2024. Source URLs and SHA-256 hashes are recorded in `data/sources.json`.
 
 ## Notebook-first submission
 
@@ -20,6 +30,7 @@ The recommended file to present, annotate, and submit is [`notebooks/04_finsight
 - Arabic questions: a local glossary turns company names, financial terms, and periods into an English search query, and the LLM still answers the original question in Arabic.
 - Optional `ms-marco-MiniLM-L-6-v2` cross-encoder re-ranking.
 - Strict, same-language generation through Groq with page-level `[S1]` citations and an explicit insufficient-evidence response.
+- Public site in English and Arabic (`web/`) with every number linked to its printed line, served by `finsight.web`.
 - Streamlit dashboard with question examples, retrieval controls, source inspection, chat history, and PDF upload.
 - Deterministic retrieval evaluation plus optional Ragas evaluation for faithfulness, answer relevance, context recall, and context precision.
 
@@ -77,16 +88,30 @@ python -m streamlit run app/streamlit_app.py
 
 Choose `Hybrid · Dense + BM25`, ask a suggested question, and expand **Sources and evidence** under the response to inspect the cited pages. Additional PDFs can be uploaded from the **Settings** popover.
 
+## Run the public site
+
+```powershell
+python -m uvicorn --factory finsight.web:site_app --port 8000
+```
+
+`web/` is plain HTML, CSS, and JavaScript. `POST /api/ask` streams two JSON lines: the pages that were found, then the answer with the position of each number. The example questions use answers saved in `web/site.json`, so they never call Groq.
+
+After changing a report, rebuild the page images, the printed-word positions in `data/page_words.json`, and the examples:
+
+```powershell
+python tools/build_site.py
+```
+
 ## Deploy to Vercel
 
-`deploy/vercel` runs the same Streamlit app as a public, read-only site. It disables report uploads and re-ranking, ships the prebuilt vector index, and runs MiniLM through ONNX so PyTorch is not needed.
+`deploy/vercel` packages the public site with the prebuilt vector index and runs MiniLM through ONNX, so PyTorch is not needed. Vercel downloads the model once, while it builds the site.
 
 ```powershell
 python deploy/vercel/build.py
 vercel deploy --prod --cwd tmp/vercel/finsight-rag
 ```
 
-The project needs two production environment variables in its Vercel settings: `VERCEL_SUPPORT_LARGE_FUNCTIONS` set to `1`, because the bundle is over 500 MB, and `GROQ_API_KEY`. Deploy again after changing them. Every visitor's question uses that key, so set a usage limit on it or turn on Vercel's deployment protection.
+The project needs `GROQ_API_KEY` in its Vercel production variables. Deploy again after changing it. Every new question uses that key. A visitor can ask 12 questions in ten minutes, but each server instance counts on its own, so also set a usage limit on the key. The free Groq tier allows about two new questions a minute for all visitors together.
 
 ## Ingest from the CLI
 
@@ -122,7 +147,7 @@ finsight evaluate --dataset evaluation/arabic_questions.json --mode hybrid
 Run the full Ragas evaluation (calls Groq for both answers and judging). The evaluator
 scores the same page context the LLM received, respects `--mode`, and uses checkpointed
 answers, a disk cache, and rate-limit backoff. The judge defaults to
-`llama-3.1-8b-instant` and can be changed with `RAGAS_JUDGE_MODEL`:
+`openai/gpt-oss-20b` and can be changed with `RAGAS_JUDGE_MODEL`:
 
 ```powershell
 finsight evaluate --mode hybrid --ragas
@@ -149,7 +174,9 @@ the full pages the LLM reads, so it is not comparable with a new run. It used th
 Apple-focused corpus with `llama-3.1-8b-instant` for both generation and judging to stay
 within the evaluation budget; it is retained as a historical baseline and should be rerun
 after any material corpus or model change. The
-interactive UI was separately verified end-to-end with `llama-3.3-70b-versatile`. See
+interactive UI was separately verified end-to-end with `llama-3.3-70b-versatile`. Groq has
+since retired both models, so FinSight now uses `openai/gpt-oss-120b` to answer and
+`openai/gpt-oss-20b` to judge. See
 `evaluation/results/README.md` for scope and interpretation.
 
 ## Tests
@@ -158,13 +185,15 @@ interactive UI was separately verified end-to-end with `llama-3.3-70b-versatile`
 pytest -q
 ```
 
-The tests cover chunk bounds, overlap, and parent metadata, report re-ingestion, vector-index rebuilds, BM25 behavior, RRF agreement, financial query expansion, Arabic queries, strict prompt policy, the context budget and its sources, evaluation caching, and the Streamlit answer view. None of them calls Groq.
+The tests cover chunk bounds, overlap, and parent metadata, report re-ingestion, vector-index rebuilds, BM25 behavior, RRF agreement, financial query expansion, Arabic queries, strict prompt policy, the context budget and its sources, evaluation caching, the position of each number, the site endpoint and its limits, and the Streamlit answer view. None of them calls Groq.
 
 ## Repository layout
 
 ```text
 app/                    Streamlit UI and visual theme
-deploy/vercel/          Read-only Vercel deployment
+web/                    Public site (Fin)
+tools/build_site.py     Builds the page images, word positions, and saved examples
+deploy/vercel/          Vercel deployment of the public site
 data/raw_reports/       Official source PDFs
 data/processed/         Parsed page documents and derived chunks
 data/sources.json       Source URLs and SHA-256 integrity hashes
