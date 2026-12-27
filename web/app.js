@@ -18,7 +18,7 @@ const use = answer => { now = answer; group = answer.order.merged; cited = answe
 
 /* ================= The sea ================= */
 const cv = $('sea'), c = cv.getContext('2d'), dark = document.createElement('canvas'), dc = dark.getContext('2d');
-let W = 0, H = 0, D = 1, time = 0, clock = 0, lastY = scrollY, queue = [], bubbles = [], dawn = 0, stirred = 0;
+let W = 0, H = 0, D = 1, time = 0, clock = 0, lastY = 0, placed = false, queue = [], bubbles = [], dawn = 0, stirred = 0;
 const sheet = new Image(); sheet.src = 'atlas.webp'; const PW = 170, PH = 220;
 const pages = atlas.keys.map((key, i) => ({ key, i, x: 0, y: 0, vx: 0, vy: 0, s: .4, r: 0, a: 1, z: .55 + rnd() * .55, ph: rnd() * 6.28, home: [0, 0], glow: 0, lit: false }));
 const stage = { on: false, img: null, key: '', x: 0, y: 0, k: .2, r: 0, a: 0 };            // the open page
@@ -26,22 +26,24 @@ const strip = { on: false, key: '', row: null, pull: 0, mark: 0, pan: 0 };      
 const fin = { x: 0, y: 0, vx: 0, vy: 0, face: -1, tilt: 0, s: 1, lamp: 0, lampTo: 1, lid: 1, lidTo: 0, gape: 0, gapeTo: .06, gv: 0, sad: 0, spin: 0, bulb: [70, -80], bv: [0, 0], blink: 2, goal: null, held: false, wag: 0, beat: 0 };
 const pointer = { x: 0, y: 0, at: -99 }, seen = () => time - pointer.at < 5;
 const motes = Array.from({ length: 80 }, () => ({ x: rnd(), y: rnd(), r: .6 + rnd() * 1.9, v: .006 + rnd() * .016, p: rnd() * 6 }));
-const narrow = () => W < 820, asleep = () => state === 'idle' && time - stirred > 24;
+const stacked = matchMedia('(max-width: 599px), (max-aspect-ratio: 1/1)'), narrow = () => stacked.matches, slid = () => narrow() ? scrollY : 0;   // beside the text, the sea stays put while the text scrolls
+const asleep = () => state === 'idle' && time - stirred > 24;
 
-function resize() {
-  W = document.documentElement.clientWidth; H = innerHeight; D = Math.min(devicePixelRatio || 1, 2); cv.width = W * D; cv.height = H * D; dark.width = Math.ceil(W / 3); dark.height = Math.ceil(H / 3); scatter();
+function resize() {   // the canvas is 100lvh tall, so a phone's address bar does not change it
+  W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return; D = Math.min(devicePixelRatio || 1, 2); cv.width = W * D; cv.height = H * D; dark.width = Math.ceil(W / 3); dark.height = Math.ceil(H / 3); lastY = slid(); scatter();
+  if (!placed) { placed = true; pages.forEach(p => { [p.x, p.y] = p.home; }); fin.s = finSize(); const g = finGoal(); fin.x = g.x + dir() * -60; fin.y = g.y + 40; fin.face = dir(); }
 }
 function region() {   // the part of the window that belongs to Fin
   if (!narrow()) return { x: rtl() ? 0 : W * .5, y: 0, w: W * .5, h: H };
-  if (state !== 'idle') return { x: 0, y: 56, w: W, h: H * .48 - 56 };
+  if (state !== 'idle') return { x: 0, y: 56, w: W, h: $('head').getBoundingClientRect().top + scrollY - 66 };
   const top = $('form').getBoundingClientRect().bottom + scrollY; return { x: 0, y: top, w: W, h: $('examples').getBoundingClientRect().top + scrollY - top };
 }
 function finSize() {
-  const b = narrow() ? W / 390 : clamp(Math.min(W / 1440, H / 860), .66, 1.3);
-  return b * (narrow() ? { idle: 1.75, waking: 1.7, hunting: 1, found: 1.05, lost: 1.75 } : { idle: 3.2, waking: 2.8, hunting: 1.75, found: 2.15, lost: 3 })[state];
+  if (narrow()) { const h = region().h, k = W / 390; return ({ hunting: Math.min(k, h / 260), found: Math.min(1.05 * k, h / 240) })[state] || Math.min(1.75 * k, h / 168); }
+  return clamp(Math.min(W / 1440, H / 860), .4, 1.9) * { idle: 3.2, waking: 2.8, hunting: 1.75, found: 2.15, lost: 3 }[state];
 }
 function scatter() {   // pages drift everywhere except behind the text
-  const box = $('main').getBoundingClientRect(), g = region(), spots = []; seed = 11;
+  const box = $('main').getBoundingClientRect(), g = region(), spots = []; if (!W || !H) return; seed = 11;
   const bad = (x, y) => narrow() ? y > g.y + g.h - 10 && y < H + 60 || y < g.y + 30 : x > box.left - 40 && x < box.right + 30;
   for (const p of pages) {
     let best = null, far = -1;
@@ -55,11 +57,11 @@ function aimPages(dt) {
   const g = region(), order = sorting ? now.order[sorting] : group, n = order.length, cols = (narrow() ? 5 : 4) + (n > 13 ? 2 : 0) + (n > 24 ? 1 : 0), rows = Math.ceil(n / cols);
   const cw = g.w / (cols + .3), size = Math.min(cw * .8 / PW, (g.h - (narrow() ? 20 : 130)) / rows / PH * .88), rush = 1 - Math.exp(-dt * 6);
   for (const p of pages) {
-    let x = p.home[0] + Math.sin(time * .22 + p.ph) * 16, y = p.home[1] + Math.sin(time * .5 + p.ph) * 10 - scrollY, s = .62 * p.z * (narrow() ? .6 : 1.05), r = Math.sin(time * .35 + p.ph) * .16, a = 1, k = 9;
+    let x = p.home[0] + Math.sin(time * .22 + p.ph) * 16, y = p.home[1] + Math.sin(time * .5 + p.ph) * 10 - slid(), s = .62 * p.z * (narrow() ? .6 : 1.05), r = Math.sin(time * .35 + p.ph) * .16, a = 1, k = 9;
     const place = now ? order.indexOf(p.key) : -1;
     if (state === 'hunting') {
       if (place < 0) { a = .16; s *= .8; }
-      else { const row = Math.floor(place / cols), inRow = Math.min(cols, n - row * cols); x = g.x + g.w / 2 + (place % cols - (inRow - 1) / 2) * cw * (rtl() ? -1 : 1); y = g.y + (narrow() ? 14 : 96) + (row + .5) * PH * size * 1.13 + Math.sin(time * 1.1 + place) * 3 - scrollY; s = size; r *= .22; k = 34; }
+      else { const row = Math.floor(place / cols), inRow = Math.min(cols, n - row * cols); x = g.x + g.w / 2 + (place % cols - (inRow - 1) / 2) * cw * (rtl() ? -1 : 1); y = g.y + (narrow() ? 14 : 96) + (row + .5) * PH * size * 1.13 + Math.sin(time * 1.1 + place) * 3 - slid(); s = size; r *= .22; k = 34; }
     } else if (state === 'found') { a = p.key === stage.key ? 0 : .3; } else if (state === 'lost') a = .5;
     const free = state === 'idle' || state === 'waking' || state === 'lost', dx = p.x - fin.x, dy = p.y - fin.y, d = Math.hypot(dx, dy) || 1, push = free ? Math.max(0, 1 - d / (95 * fin.s)) * 1500 : 0;
     p.vx += ((x - p.x) * k - p.vx * 1.64 * Math.sqrt(k) + dx / d * push) * dt; p.vy += ((y - p.y) * k - p.vy * 1.64 * Math.sqrt(k) + dy / d * push) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
@@ -70,14 +72,14 @@ function aimPages(dt) {
 /* ---------- The open page and its line ---------- */
 const spot = () => now?.figures[active]?.at;
 function pageAim() {
-  const g = region(), k = narrow() ? W / 560 : clamp(g.w * .92 / 612, .9, 1.4), w = 612 * k, fy = spot()?.row[1] ?? 60, top = g.y + (narrow() ? 6 : 78);
-  return { x: g.x + (g.w - w) / 2, y: (top + fy * k > g.y + g.h * .6 ? g.y + g.h * .45 - fy * k : top) - scrollY, k };
+  const g = region(), k = narrow() ? W / 560 : clamp(g.w * .92 / 612, .4, 1.8), w = 612 * k, fy = spot()?.row[1] ?? 60, top = g.y + (narrow() ? 6 : Math.min(78, H * .1));
+  return { x: g.x + (g.w - w) / 2, y: (top + fy * k > g.y + g.h * .6 ? g.y + g.h * .45 - fy * k : top) - slid(), k };
 }
 const onPage = (px, py) => { const w = 306 * stage.k, h = 396 * stage.k, x = px * stage.k - w, y = py * stage.k - h, a = Math.cos(stage.r), b = Math.sin(stage.r); return [stage.x + w + x * a - y * b, stage.y + h + x * b + y * a]; };
 function stripBox() {   // which part of the page the strip shows, and where it hangs
-  const [x0, y0, x1, y1] = strip.row, [a, , b] = spot()?.rect || strip.row, g = region(), wide = x1 - x0 + 24, w = narrow() ? Math.min(wide, 270) : wide;
-  const left = clamp((a + b) / 2 - w * .56, x0 - 12, x1 + 12 - w), from = mix(x0 - 12, left, ease(strip.pan)), k = Math.min((g.w - (narrow() ? 20 : 44)) / w, narrow() ? 1.9 : 2);
-  return { x: from, y: y0 - 7, w, h: y1 - y0 + 14, k, cx: g.x + g.w / 2, cy: g.y + g.h * (narrow() ? .3 : .33) - scrollY };
+  const [x0, y0, x1, y1] = strip.row, [a, , b] = spot()?.rect || strip.row, g = region(), wide = x1 - x0 + 24, w = W < 600 ? Math.min(wide, 270) : wide;
+  const left = clamp((a + b) / 2 - w * .56, x0 - 12, x1 + 12 - w), from = mix(x0 - 12, left, ease(strip.pan)), k = Math.min((g.w - (narrow() ? 20 : 44)) / w, 2);
+  return { x: from, y: y0 - 7, w, h: y1 - y0 + 14, k, cx: g.x + g.w / 2, cy: g.y + g.h * (narrow() ? .3 : .33) - slid() };
 }
 function onStrip(px, py) {
   const b = stripBox(), u = out(strip.pull), k = mix(stage.k, b.k, u), mx = b.x + b.w / 2, my = b.y + b.h / 2, [sx, sy] = onPage(mx, my), dx = (px - mx) * k;
@@ -102,9 +104,9 @@ function finGoal() {   // where his body goes, and which way he looks
     return { x: lamp[0] + 70 * s * side, y: lamp[1] + 74 * s, face: -side, k: 26, lamp };
   }
   if (state === 'hunting' && fin.goal) { const p = fin.goal, side = p.x < cx ? 1 : -1; return { x: p.x + rest[0] * s * side, y: p.y + 60 * s, face: -side, k: 34, lamp: [p.x, p.y] }; }
-  if (state === 'hunting') return { x: cx + Math.sin(time * 1.4) * g.w * .2, y: g.y + g.h * .74 - scrollY, face: Math.cos(time * 1.4) > 0 ? 1 : -1, k: 12 };
-  if (state === 'waking') return { x: cx + Math.sin(time * 1.3) * g.w * .16, y: g.y + g.h * (.56 + Math.sin(time * 2.1) * .06) - scrollY, face: Math.cos(time * 1.3) > 0 ? 1 : -1, k: 12 };
-  const y = g.y + g.h * (narrow() ? .62 : .57) + Math.sin(time * .8) * 7 - scrollY, x = cx + g.w * (narrow() ? .05 : .02) * -d + Math.sin(time * .35) * g.w * .015;
+  if (state === 'hunting') return { x: cx + Math.sin(time * 1.4) * g.w * .2, y: g.y + g.h * .74 - slid(), face: Math.cos(time * 1.4) > 0 ? 1 : -1, k: 12 };
+  if (state === 'waking') return { x: cx + Math.sin(time * 1.3) * g.w * .16, y: g.y + g.h * (.56 + Math.sin(time * 2.1) * .06) - slid(), face: Math.cos(time * 1.3) > 0 ? 1 : -1, k: 12 };
+  const y = (narrow() ? g.y + g.h / 2 + 20 * s : g.h * .57) + Math.sin(time * .8) * 7 - slid(), x = cx + g.w * (narrow() ? .05 : .02) * -d + Math.sin(time * .35) * g.w * .015;
   const reach = state === 'idle' && (seen() || fin.held) && !asleep() ? [pointer.x, pointer.y] : null;
   return { x, y, face: reach && (reach[0] - x) * d < -60 * s ? -d : d, k: 10, lamp: reach };
 }
@@ -131,7 +133,7 @@ function puff(x, y, n) { for (let i = 0; i < n; i++) bubbles.push({ air: true, x
 function snap() { fin.gape = .75; fin.gv = 0; puff(...mouthAt(), 9); }
 
 function update(dt) {
-  time += dt; clock += dt; const ds = scrollY - lastY; lastY = scrollY;
+  time += dt; clock += dt; const ds = slid() - lastY; lastY = slid();
   if (ds) { for (const p of pages) p.y -= ds; stage.y -= ds; fin.y -= ds; }
   while (queue.length && queue[0].at <= clock) queue.shift().fn();
   aimPages(dt); moveStage(dt); moveFin(dt);
@@ -140,7 +142,7 @@ function update(dt) {
 
 /* ---------- Drawing ---------- */
 function weed(x, h, n, color, sway) {
-  c.strokeStyle = color; c.lineCap = 'round'; const base = H + 20 - scrollY * .5;
+  c.strokeStyle = color; c.lineCap = 'round'; const base = H + 20 - slid() * .5;
   for (let i = 0; i < n; i++) { const o = x + i * 24 - n * 12, l = h * (.6 + (i * .37 % .4)), s = Math.sin(time * .7 + i + x) * sway; c.lineWidth = 15 - i % 3 * 3; c.beginPath(); c.moveTo(o, base); c.bezierCurveTo(o + 14, base - l * .35, o - 20 + s * .5, base - l * .7, o + s, base - l); c.stroke(); }
 }
 function drawStrip() {
@@ -156,16 +158,17 @@ function drawStrip() {
   c.restore();
 }
 function render() {
+  if (!W || !H) return;
   c.setTransform(D, 0, 0, D, 0, 0); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5a1f86'); g.addColorStop(.6, '#3a1163'); g.addColorStop(1, '#260a47'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   weed(W * .03, H * .3, 5, '#31104f', 30); weed(W * .96, H * .4, 6, '#31104f', 34); weed(W * .5, H * .14, 4, '#2c0d49', 16);
   for (const p of [...pages].sort((a, b) => a.z - b.z)) {
     if (p.a < .02 || p.y < -260 || p.y > H + 260) continue;
     const w = PW * p.s, h = PH * p.s, flat = state === 'hunting' && p.a > .5; c.save(); c.globalAlpha = p.a; c.translate(p.x, p.y); c.rotate(p.r); if (!flat) c.transform(Math.cos(time * .5 + p.ph) * .13 + .87, Math.sin(time * .5 + p.ph) * .05, 0, 1, 0, 0);
     if (p.glow > .04) { const b = 6 * p.glow; c.fillStyle = '#f3ff6b'; c.beginPath(); c.roundRect(-w / 2 - b, -h / 2 - b, w + b * 2, h + b * 2, 5); c.fill(); }
-    c.drawImage(sheet, p.i % atlas.columns * PW, Math.floor(p.i / atlas.columns) * PH, PW, PH, -w / 2, -h / 2, w, h); c.restore();
+    if (!sheet.naturalWidth) { c.fillStyle = '#fff'; c.fillRect(-w / 2, -h / 2, w, h); } else c.drawImage(sheet, p.i % atlas.columns * PW, Math.floor(p.i / atlas.columns) * PH, PW, PH, -w / 2, -h / 2, w, h); c.restore();
   }
   if (stage.a > .02 && stage.img) {
-    const w = 612 * stage.k, h = 792 * stage.k; c.save(); if (narrow()) { c.beginPath(); c.rect(0, 0, W, H * .48 - 6 - scrollY); c.clip(); }
+    const w = 612 * stage.k, h = 792 * stage.k; c.save(); if (narrow()) { c.beginPath(); { const g = region(); c.rect(0, 0, W, g.y + g.h - scrollY); } c.clip(); }
     c.globalAlpha = stage.a; c.translate(stage.x + w / 2, stage.y + h / 2); c.rotate(stage.r); c.fillStyle = '#fff'; c.fillRect(-w / 2, -h / 2, w, h);
     if (stage.img.naturalWidth) c.drawImage(stage.img, -w / 2, -h / 2, w, h); else { const i = atlas.keys.indexOf(stage.key); c.drawImage(sheet, i % atlas.columns * PW, Math.floor(i / atlas.columns) * PH, PW, PH, -w / 2, -h / 2, w, h); }
     if (strip.on && strip.pull > .02) { const [x0, y0, x1, y1] = strip.row, k = stage.k; c.fillStyle = '#2c0d49'; c.fillRect(-w / 2 + (x0 - 12) * k, -h / 2 + (y0 - 3) * k, (x1 - x0 + 24) * k, (y1 - y0 + 6) * k); } c.restore();
@@ -200,7 +203,10 @@ function drawText() {
   $('lang').textContent = t().other; $('lang').lang = rtl() ? 'en' : 'ar'; $('q').placeholder = t().placeholder; say(); drawExamples();
   if (state === 'found' || state === 'lost') { queue = []; bubbles = []; drawAnswer(); figures().forEach(fill); if (figures().length) { if (active < 0) active = figures()[0]; pullLine(); } press(); }
 }
-function drawExamples() { $('examples').innerHTML = saved.map((a, i) => state !== 'idle' && a.q === $('q').value.trim() ? '' : `<button type="button" data-i="${i}" lang="${/[\u0600-\u06ff]/.test(a.q) ? 'ar' : 'en'}" dir="auto">${esc(a.q)}</button>`).join(''); }
+function drawExamples() {   // questions in the visitor's language come first
+  const language = q => /[\u0600-\u06ff]/.test(q) ? 'ar' : 'en', list = saved.map((a, i) => ({ q: a.q, i, of: language(a.q) })).filter(a => state === 'idle' || a.q !== $('q').value.trim());
+  $('examples').innerHTML = [...list.filter(a => a.of === lang), ...list.filter(a => a.of !== lang)].map(a => `<button type="button" data-i="${a.i}" lang="${a.of}" dir="auto">${esc(a.q)}</button>`).join(''); $('examples').scrollLeft = 0;
+}
 const figures = () => now.figures.map((f, i) => f.at ? i : -1).filter(i => i >= 0);
 function drawAnswer() {
   const figs = figures(), loose = now.figures.length - figs.length, note = text => `<p class="proof">${text}</p>`;
@@ -285,8 +291,12 @@ addEventListener('pointerdown', e => {
 const letGo = () => { if (!fin.held) return; fin.held = false; root.remove('held'); if (state === 'idle') after(1.5, () => { if (state === 'idle') say(() => t().title, () => t().lead); }); };
 addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo); addEventListener('blur', letGo);
 document.addEventListener('touchmove', e => { if (fin.held) e.preventDefault(); }, { passive: false });
-addEventListener('resize', () => { resize(); if (calm.matches) settle(); }); addEventListener('scroll', () => { if (calm.matches) settle(); }, { passive: true });
+const sized = new ResizeObserver(() => {
+  if (cv.clientWidth !== W || cv.clientHeight !== H) { resize(); if (calm.matches) settle(); else render(); }   // drawn at once: resizing a canvas clears it
+  else if (state === 'idle') { scatter(); if (calm.matches) settle(); }
+}); for (const e of [cv, $('main')]) sized.observe(e);
+addEventListener('scroll', () => { if (calm.matches) settle(); }, { passive: true });
 
-wakeFin(); drawText(); resize(); pages.forEach(p => { [p.x, p.y] = p.home; }); fin.s = finSize(); { const g = finGoal(); fin.x = g.x + dir() * -60; fin.y = g.y + 40; fin.face = dir(); }
-let prev = 0; function frame(at) { const spent = (at - prev) / 1000 || .016, dt = Math.min(.05, spent); prev = at; if (spent < .2) tuneFin(spent); for (let k = dt; k > 0; k -= 1 / 90) update(Math.min(k, 1 / 90)); render(); requestAnimationFrame(frame); }
+wakeFin(); drawText(); resize();
+let prev = 0; function frame(at) { const spent = (at - prev) / 1000 || .016, dt = Math.min(.05, spent); prev = at; requestAnimationFrame(frame); if (spent < .2) tuneFin(spent); for (let k = dt; k > 0; k -= 1 / 90) update(Math.min(k, 1 / 90)); render(); }
 (document.fonts?.ready ?? Promise.resolve()).then(() => { scatter(); if (calm.matches) sheet.decode?.().finally(settle); else requestAnimationFrame(frame); });
